@@ -1,0 +1,3 @@
+{{ if eq .chezmoi.os "windows" -}}
+@python "{{ .chezmoi.destDir }}/.local/bin/update-mpv-assets.py" --bootstrap "{{ .chezmoi.sourceDir }}" "{{ .chezmoi.destDir }}/AppData/Roaming/mpv"
+{{ end -}}

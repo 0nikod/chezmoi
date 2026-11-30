@@ -1,0 +1,27 @@
+{{ if eq .chezmoi.os "windows" -}}
+$ErrorActionPreference = 'Stop'
+$homeDir = '{{ .chezmoi.destDir | replace "'" "''" }}'
+$configDir = Join-Path $homeDir '.config'
+$link = Join-Path $configDir 'mpv'
+$target = [IO.Path]::GetFullPath((Join-Path $homeDir 'AppData/Roaming/mpv'))
+
+if (-not (Test-Path -LiteralPath $target -PathType Container)) {
+    throw "Missing mpv configuration directory: $target"
+}
+if (Test-Path -LiteralPath $configDir -PathType Container) {
+    $existing = Get-ChildItem -LiteralPath $configDir -Force -Filter 'mpv'
+    if ($existing) {
+        if ($existing.LinkType -eq 'SymbolicLink') {
+            $linkTarget = [string]($existing.Target | Select-Object -First 1)
+            if ($linkTarget -and -not [IO.Path]::IsPathRooted($linkTarget)) {
+                $linkTarget = Join-Path $configDir $linkTarget
+            }
+            if ($linkTarget -and [IO.Path]::GetFullPath($linkTarget) -eq $target) { return }
+        }
+        throw "Cannot create the mpv link because this path already exists: $link"
+    }
+} else {
+    New-Item -ItemType Directory -Path $configDir | Out-Null
+}
+New-Item -ItemType SymbolicLink -Path $link -Target $target | Out-Null
+{{ end -}}

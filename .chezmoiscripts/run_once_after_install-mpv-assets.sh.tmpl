@@ -1,0 +1,6 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/bin/sh
+{{ $dest := .chezmoi.destDir | replace "'" "'\"'\"'" -}}
+{{ $source := .chezmoi.sourceDir | replace "'" "'\"'\"'" -}}
+exec python '{{ $dest }}/.local/bin/update-mpv-assets.py' --bootstrap '{{ $source }}' '{{ $dest }}/.config/mpv'
+{{ end -}}
