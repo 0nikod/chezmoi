@@ -1,0 +1,1 @@
+mizorewww/rime-qwen-freq v0.4.1

@@ -1,7 +1,6 @@
-"""Install or update ModernZ and thumbfast for mpv."""
+"""Update the ModernZ and thumbfast files in the chezmoi checkout."""
 import argparse
 import json
-import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -17,7 +16,6 @@ MODERNZ_FILES = {
     "script-opts/modernz-locale.json": "extras/locale/modernz-locale.json",
 }
 THUMBFAST_FILE = "scripts/thumbfast.lua"
-ASSET_NAMES = (*MODERNZ_FILES, THUMBFAST_FILE)
 
 
 def download(url):
@@ -47,13 +45,12 @@ def latest_modernz_tag():
     return tag
 
 
-def fetch_assets():
-    tag = latest_modernz_tag()
-    print(f"ModernZ {tag}; thumbfast HEAD")
+def fetch_assets(tag, thumbfast_revision):
+    print(f"ModernZ {tag}; thumbfast {thumbfast_revision}")
     modernz = f"{RAW}Samillion/ModernZ/{quote(tag, safe='')}/"
     urls = {
         **{name: modernz + path for name, path in MODERNZ_FILES.items()},
-        THUMBFAST_FILE: f"{RAW}po5/thumbfast/HEAD/thumbfast.lua",
+        THUMBFAST_FILE: f"{RAW}po5/thumbfast/{quote(thumbfast_revision, safe='')}/thumbfast.lua",
     }
     assets = {}
     for name, url in urls.items():
@@ -72,18 +69,6 @@ def valid_asset(name, data):
         return data.startswith(b"\x00\x01\x00\x00")
     locale = json.loads(data)
     return isinstance(locale, dict) and bool(locale.get("zh"))
-
-
-def bootstrap_assets(cache, target):
-    for root in (cache, target):
-        try:
-            assets = {name: (root / name).read_bytes() for name in ASSET_NAMES}
-            if all(valid_asset(name, data) for name, data in assets.items()):
-                print(f"Reusing installed assets from {root}")
-                return assets
-        except (OSError, ValueError):
-            continue
-    return fetch_assets()
 
 
 def install(root, assets):
@@ -107,33 +92,31 @@ def install(root, assets):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bootstrap", nargs=2, type=Path, metavar=("SOURCE", "TARGET"),
-                        help=argparse.SUPPRESS)
+    parser.add_argument("--source", type=Path, help="chezmoi source directory")
+    parser.add_argument("--modernz", help="ModernZ release tag (default: latest release)")
+    parser.add_argument("--thumbfast", help="thumbfast Git revision (default: remote HEAD)")
     args = parser.parse_args()
     try:
-        if args.bootstrap:
-            source, target = args.bootstrap
-        else:
-            source = Path(subprocess.check_output(["chezmoi", "source-path"], text=True,
-                                                  encoding="utf-8").strip())
-            relative = "AppData/Roaming/mpv" if os.name == "nt" else "dot_config/mpv"
-            target = Path(subprocess.check_output(
-                ["chezmoi", "target-path", str(source / relative)],
-                text=True, encoding="utf-8").strip())
-
-        cache = source / "dot_config/mpv"
-        print(f"Source: {cache}", flush=True)
-        assets = bootstrap_assets(cache, target) if args.bootstrap else fetch_assets()
-        install(cache, assets)
-        if args.bootstrap:
-            # This apply has already read the source tree. Seed the first deployment.
-            install(target, assets)
-        else:
-            subprocess.run(
-                ["chezmoi", "apply", "--error-on-conflict", "--exclude=scripts",
-                 "--parent-dirs", *(str(target / name) for name in assets)],
-                check=True,
-            )
+        source = args.source or Path(subprocess.check_output(
+            ["chezmoi", "source-path"], text=True, encoding="utf-8",
+        ).strip())
+        tag = args.modernz or latest_modernz_tag()
+        thumbfast = args.thumbfast
+        if not thumbfast:
+            thumbfast = subprocess.check_output(
+                ["git", "ls-remote", "https://github.com/po5/thumbfast.git", "HEAD"],
+                text=True, encoding="utf-8",
+            ).partition("\t")[0]
+            if not thumbfast:
+                raise ValueError("Git did not return the thumbfast HEAD revision")
+        assets = fetch_assets(tag, thumbfast)
+        notices = {
+            "ModernZ.LICENSE": download(f"{RAW}Samillion/ModernZ/{quote(tag, safe='')}/LICENSE"),
+            "thumbfast.LICENSE": download(f"{RAW}po5/thumbfast/{quote(thumbfast, safe='')}/LICENSE"),
+            "mpv-versions.txt": f"ModernZ {tag}\nthumbfast {thumbfast}\n".encode(),
+        }
+        install(source / "dot_config/mpv", assets)
+        install(source / ".asset-sources", notices)
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Update failed: {error}\n")
 

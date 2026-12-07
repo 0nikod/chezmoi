@@ -1,13 +1,28 @@
 # Dotfiles
 
-使用 chezmoi 管理 Windows 和 Linux 的个人配置。运行 `chezmoi apply` 部署。
+使用 chezmoi 管理 Windows 和 Linux 的个人配置。拉取本仓库后，运行 `chezmoi apply` 部署该提交中的文件。
+
+Windows 的 Git Bash 使用仓库提供的 Bash 启动配置。安装 Starship 后，Bash 会加载 Starship 提示符。
 
 ## mpv
 
-配置源码位于 [`dot_config/mpv`](dot_config/mpv)。Linux 部署到 `~/.config/mpv`。Windows 部署到 `%APPDATA%\mpv`，并创建指向它的 `~/.config/mpv` 目录链接。若 mpv 优先读取 `portable_config`，将 `MPV_HOME` 设为 `%APPDATA%\mpv`。
+配置、ModernZ、图标字体和 thumbfast 存在 [`dot_config/mpv`](dot_config/mpv)。Linux 部署到 `~/.config/mpv`。Windows 部署到 `%APPDATA%\mpv`。若 mpv 优先读取 `portable_config`，将 `MPV_HOME` 设为 `%APPDATA%\mpv`。
 
-在 PATH 中准备 Python 3.10 或更新版本，命令名为 `python`。首次运行 `chezmoi apply` 会下载并安装 ModernZ 和 thumbfast。扩展保存在 chezmoi 源目录，Git 忽略这四个文件。运行以下命令可下载最新版并通过 chezmoi 部署。
+## Rime
+
+Windows 的目标目录是 `%APPDATA%\Rime`。安装小狼毫后，运行 `chezmoi apply`，再从小狼毫菜单选择「重新部署」。
+
+仓库包含雾凇拼音、`melt_eng`、双语提示和 `rime-qwen-freq` 的 `cs_ai` 词表。语法模型 `qwen14b-zh-hans.gram` 随仓库部署，默认未启用。Rime 在本机维护编译缓存、用户词库及运行状态。
+
+## 更新上游文件
+
+在一台机器上用 Python 3.10 或更新版本运行更新命令。命令把更新写入 chezmoi 源目录。检查差异、试部署并提交后，其他机器可以拉取同一提交。
 
 ```sh
 python "$HOME/.local/bin/update-mpv-assets.py"
+python "$HOME/.local/bin/update-rime-assets.py" --qwen v0.4.1
 ```
+
+mpv 命令默认更新到 ModernZ 的最新发布版和 thumbfast 的远端 HEAD。可以用 `--modernz` 和 `--thumbfast` 指定版本。
+
+Rime 命令的 `--ice` 和 `--bilingual` 接受 Git 提交 SHA，`--qwen` 接受发布标签。更新雾凇拼音时，脚本会保留 `cs_ai` 导入。更新 qwen-freq 时，脚本会在解压前校验发布文件的 SHA-256。上游版本和许可记录在 [`.asset-sources`](.asset-sources)。

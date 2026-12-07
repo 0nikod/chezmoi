@@ -1,13 +1,12 @@
 {{- if eq .chezmoi.os "windows" -}}
+.zshrc
+.zshrc.local
 .config/**
 !.config
 !.config/starship.toml
-{{ range list "scripts/modernz.lua" "fonts/modernz-icons.ttf" "script-opts/modernz-locale.json" "scripts/thumbfast.lua" -}}
-{{ if not (stat (joinPath $.chezmoi.sourceDir "dot_config/mpv" .)) -}}
-AppData/Roaming/mpv/{{ . }}
-{{ end -}}
-{{ end -}}
 {{ else -}}
+.bash_profile
+.bashrc
 AppData
 AppData/**
 {{- end -}}

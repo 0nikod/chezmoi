@@ -1,0 +1,2 @@
+0nikod/rime-bilingual ba80e2f5dc4d6b85fa84ab67941359652b90cd59
+Installed assets matched this revision after newline normalization.

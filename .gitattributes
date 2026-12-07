@@ -1,0 +1,4 @@
+dot_bash_profile text eol=lf
+dot_bashrc text eol=lf
+AppData/Roaming/Rime/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+dot_config/mpv/fonts/modernz-icons.ttf binary

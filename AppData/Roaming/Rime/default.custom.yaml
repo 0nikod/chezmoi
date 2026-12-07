@@ -1,0 +1,11 @@
+customization:
+  distribution_code_name: Weasel
+  distribution_version: 0.17.4
+  generator: "Rime::SwitcherSettings"
+  modified_time: "Thu Jul  3 10:25:39 2025"
+  rime_version: 1.13.1
+patch:
+  schema_list:
+    - {schema: melt_eng}
+    - {schema: rime_ice}
+  "menu/page_size": 5

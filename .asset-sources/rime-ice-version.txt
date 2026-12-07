@@ -1,0 +1,5 @@
+iDvel/rime-ice
+Initial snapshot imported from the existing Weasel installation on 2026-12-07.
+The fallback archive used during comparison was fbcc4a40e88062ec5924df7b302dc4c0e9f45359.
+Several installed dictionaries and Lua files differed from that archive. Their installed versions were preserved.
+The cs_ai import is a local change to rime_ice.dict.yaml.
