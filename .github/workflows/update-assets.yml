@@ -1,0 +1,101 @@
+name: Update upstream assets
+
+on:
+  schedule:
+    - cron: '23 4 * * 1' # Monday 12:23 Asia/Shanghai
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Assets to check
+        type: choice
+        options: [all, mpv, rime]
+        default: all
+      preview:
+        description: Validate and save the patch without opening a pull request
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-upstream-assets
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Check upstream and prepare a patch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      rime_changed: ${{ steps.update.outputs.rime_changed }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Prepare update
+        id: update
+        env:
+          TARGET: ${{ inputs.target || 'all' }}
+        run: |
+          python .github/scripts/prepare-asset-update.py --target "$TARGET" --output "$RUNNER_TEMP/asset-update"
+          cat "$RUNNER_TEMP/asset-update/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.update.outputs.changed == 'true'
+        with:
+          name: upstream-asset-update
+          path: ${{ runner.temp }}/asset-update/
+          retention-days: 7
+          if-no-files-found: error
+
+  verify-rime:
+    name: Compile and test Rime on Windows
+    needs: prepare
+    if: needs.prepare.outputs.rime_changed == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: upstream-asset-update
+          path: ${{ runner.temp }}/asset-update
+      - name: Build and check candidates
+        shell: pwsh
+        run: |
+          git apply --index -- (Join-Path $env:RUNNER_TEMP 'asset-update/assets.patch')
+          if ($LASTEXITCODE) { throw 'Could not apply the update patch.' }
+          ./.github/scripts/Test-RimeAssets.ps1 -RimeSource 'AppData/Roaming/Rime'
+
+  publish:
+    name: Open or refresh the update pull request
+    needs: [prepare, verify-rime]
+    if: >-
+      ${{ !cancelled() &&
+          (github.event_name == 'schedule' || (inputs.target == 'all' && !inputs.preview)) &&
+          github.ref_name == github.event.repository.default_branch &&
+          needs.prepare.result == 'success' && needs.prepare.outputs.changed == 'true' &&
+          (needs.verify-rime.result == 'success' || needs.verify-rime.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: upstream-asset-update
+          path: ${{ runner.temp }}/asset-update
+      - name: Publish the validated patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          RIME_CHECK: ${{ needs.verify-rime.result }}
+        run: bash .github/scripts/publish-asset-update.sh "$RUNNER_TEMP/asset-update"

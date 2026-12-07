@@ -121,8 +121,17 @@ def write_assets(source, assets):
         staging = Path(directory)
         for name, data in assets.items():
             target = source / name
-            if target.is_file() and target.read_bytes() == data:
-                continue
+            if target.is_file():
+                current = target.read_bytes()
+                if name.is_relative_to(RIME) and name.suffix in {".yaml", ".lua", ".txt", ".json"}:
+                    crlf = current.count(b"\r\n")
+                    lf = current.count(b"\n")
+                    if lf and crlf == lf:
+                        data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+                    elif lf and not crlf:
+                        data = data.replace(b"\r\n", b"\n")
+                if current == data:
+                    continue
             prepared = staging / name
             prepared.parent.mkdir(parents=True, exist_ok=True)
             prepared.write_bytes(data)
