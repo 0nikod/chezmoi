@@ -1,8 +1,20 @@
 # Dotfiles
 
-使用 chezmoi 管理 Windows 和 Linux 的个人配置。拉取本仓库后，运行 `chezmoi apply` 部署该提交中的文件。
+使用 chezmoi 管理 Windows 和 Linux 的个人配置。
 
-Windows 的 Git Bash 使用仓库提供的 Bash 启动配置。安装 Starship 后，Bash 会加载 Starship 提示符。
+## 部署
+
+在新机器上安装 Git 和 chezmoi，然后运行以下命令。chezmoi 会检出远端默认分支并部署其中的配置。
+
+```sh
+chezmoi init --apply https://github.com/0nikod/chezmoi.git
+```
+
+已初始化的机器运行 `chezmoi update` 拉取并部署远端更新。编辑本地源目录后，运行 `chezmoi apply` 部署本地改动。
+
+## Starship
+
+提示符配置位于 [`dot_config/starship.toml`](dot_config/starship.toml)，部署到 `~/.config/starship.toml`。安装 Starship 后，Windows 的 Git Bash 和 Linux 的 Zsh 会在启动时加载它。在终端中启用 Nerd Font 来显示 Git 和语言图标。
 
 ## mpv
 
@@ -27,6 +39,10 @@ mpv 命令默认更新到 ModernZ 的最新发布版和 thumbfast 的远端 HEAD
 
 Rime 命令的 `--ice` 和 `--bilingual` 接受 Git 提交 SHA，`--qwen` 接受发布标签。脚本要求仓库中有 qwen-freq 的词表和语法模型。更新雾凇拼音时，脚本保留 `cs_ai` 导入。更新 qwen-freq 时，脚本在解压前校验发布文件的 SHA-256。上游版本和许可记录在 [`.asset-sources`](.asset-sources)。
 
-GitHub Actions 的 **Update upstream assets** 每周一 12:23（北京时间）检查全部上游版本。有变化时会生成补丁并验证。Rime 文件变化时，Windows 任务会使用小狼毫的引擎编译词库，并检查语法模型、术语候选和双语提示。验证通过后，工作流创建或刷新同一个普通 PR，由维护者合并。
+## GitHub Actions
 
-手动运行默认只预览，可以选择 `all`、`mpv` 或 `rime`。从默认分支手动发布时，选择 `all` 并关闭预览。仓库需要允许 GitHub Actions 创建 PR。个人词典继续由 Rime 和 OneDrive 同步。
+将 [**Update upstream assets**](.github/workflows/update-assets.yml) 工作流推送到默认分支后，GitHub Actions 会在每周一 12:23（北京时间）检查全部上游版本。发现变化后，工作流生成并验证补丁。Rime 文件变化时，Windows 任务会用小狼毫引擎编译词库，并检查语法模型、术语候选和双语提示。
+
+在仓库的 **Settings → Actions → General** 中启用 **Allow GitHub Actions to create and approve pull requests**。权限启用后，工作流在验证通过时创建或刷新同一个普通 PR，由维护者合并。
+
+手动运行默认使用预览模式，可以选择 `all`、`mpv` 或 `rime`。从默认分支手动创建或刷新 PR 时，选择 `all` 并关闭预览。个人词典继续通过 Rime 和 OneDrive 同步。
