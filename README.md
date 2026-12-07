@@ -12,7 +12,7 @@ Windows 的 Git Bash 使用仓库提供的 Bash 启动配置。安装 Starship �
 
 Windows 的目标目录是 `%APPDATA%\Rime`。安装小狼毫后，运行 `chezmoi apply`，再从小狼毫菜单选择「重新部署」。
 
-仓库包含雾凇拼音、`melt_eng`、双语提示和 `rime-qwen-freq` 的 `cs_ai` 词表。语法模型 `qwen14b-zh-hans.gram` 随仓库部署，默认未启用。Rime 在本机维护编译缓存、用户词库及运行状态。
+仓库包含雾凇拼音、`melt_eng` 和双语提示。雾凇拼音默认加载 `rime-qwen-freq` 的 `cs_ai` 词表与 `qwen14b-zh-hans.gram` 语法模型，并启用上下文联想。Rime 在本机维护编译缓存、用户词库及运行状态。
 
 ## 更新上游文件
 
@@ -25,4 +25,4 @@ python "$HOME/.local/bin/update-rime-assets.py" --qwen v0.4.1
 
 mpv 命令默认更新到 ModernZ 的最新发布版和 thumbfast 的远端 HEAD。可以用 `--modernz` 和 `--thumbfast` 指定版本。
 
-Rime 命令的 `--ice` 和 `--bilingual` 接受 Git 提交 SHA，`--qwen` 接受发布标签。更新雾凇拼音时，脚本会保留 `cs_ai` 导入。更新 qwen-freq 时，脚本会在解压前校验发布文件的 SHA-256。上游版本和许可记录在 [`.asset-sources`](.asset-sources)。
+Rime 命令的 `--ice` 和 `--bilingual` 接受 Git 提交 SHA，`--qwen` 接受发布标签。脚本要求仓库中有 qwen-freq 的词表和语法模型。更新雾凇拼音时，脚本保留 `cs_ai` 导入。更新 qwen-freq 时，脚本在解压前校验发布文件的 SHA-256。上游版本和许可记录在 [`.asset-sources`](.asset-sources)。

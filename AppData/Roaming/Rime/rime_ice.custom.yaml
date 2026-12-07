@@ -14,3 +14,6 @@ __patch:
         separator: " · "
         comment_source: genuine
 # }
+  - patch/+:
+      "grammar/language": qwen14b-zh-hans
+      "translator/contextual_suggestions": true

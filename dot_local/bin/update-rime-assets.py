@@ -156,8 +156,11 @@ def main():
                                          BILINGUAL_FILES.__contains__, BILINGUAL_FILES))
         if args.qwen:
             assets.update(qwen_release(args.qwen))
-        qwen_path = RIME / QWEN_FILES["cs_ai.dict.yaml"]
-        if args.qwen or (args.ice and (source / qwen_path).is_file()):
+        for destination in QWEN_FILES.values():
+            path = RIME / destination
+            if path not in assets and not (source / path).is_file():
+                raise ValueError(f"Missing required asset {path.as_posix()}; specify --qwen TAG")
+        if args.ice or args.qwen:
             dictionary = RIME / "rime_ice.dict.yaml"
             if dictionary not in assets:
                 assets[dictionary] = (source / dictionary).read_bytes()
